@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard – TLWC Admin</title>
+  <link rel="icon" href="../images/logo.jpeg" type="image/jpeg"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/admin.css"/>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+    /* Role pills */
+    .role-pill { font-size:.62rem; font-weight:600; letter-spacing:.1em; text-transform:uppercase; padding:.18rem .6rem; border-radius:20px; }
+    .rp-superadmin { background:rgba(201,151,58,.2);  color:var(--gold2); }
+    .rp-editor     { background:rgba(46,204,113,.15); color:#2ECC71; }
+    .rp-viewer     { background:rgba(59,139,212,.15); color:#5BAEF0; }
+
+    /* Pending badge */
+    .nav-pending-badge {
+      display:none; width:18px; height:18px; border-radius:50%;
+      background:var(--red); color:#fff; font-size:.62rem; font-weight:700;
+      align-items:center; justify-content:center; margin-left:auto;
+    }
+
+    /* Users stats row */
+    .users-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.5rem; }
+    .us-stat { background:var(--dark3); border:1px solid rgba(255,255,255,.07); border-radius:8px; padding:1rem 1.2rem; text-align:center; }
+    .us-stat-num   { font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--white); line-height:1; }
+    .us-stat-label { font-size:.68rem; color:rgba(255,255,255,.35); letter-spacing:.08em; text-transform:uppercase; margin-top:.3rem; }
+
+    /* Slot visual */
+    .slots-visual { display:flex; gap:.7rem; align-items:center; padding:1rem 1.2rem; background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06); border-radius:8px; margin-bottom:1.5rem; }
+    .slot-block { flex:1; border-radius:6px; padding:.8rem; text-align:center; border:1.5px dashed rgba(255,255,255,.1); }
+    .slot-block.occupied { border-style:solid; border-color:var(--gold); background:rgba(201,151,58,.07); }
+    .slot-block.free { border-color:rgba(255,255,255,.1); }
+    .slot-num   { font-family:'DM Serif Display',serif; font-size:1.4rem; color:rgba(255,255,255,.2); }
+    .slot-block.occupied .slot-num  { color:var(--gold); }
+    .slot-name  { font-size:.7rem; color:rgba(255,255,255,.3); margin-top:.2rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .slot-role  { font-size:.6rem; color:rgba(255,255,255,.2); margin-top:.15rem; }
+    .slot-block.occupied .slot-name { color:rgba(255,255,255,.7); }
+    .slot-block.occupied .slot-role { color:var(--gold2); }
+
+    /* Password eye in change-pass form */
+    .cp-wrap { position:relative; }
+    .cp-wrap .form-input { padding-right:2.5rem; }
+    .cp-eye { position:absolute; right:.75rem; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:.88rem; color:rgba(255,255,255,.3); padding:0; transition:color .2s; }
+    .cp-eye:hover { color:rgba(255,255,255,.6); }
+
+    /* Badges */
+    .badge-blue { background:rgba(59,139,212,.15); color:#5BAEF0; }
+  </style>
+</head>
+<body>
+
+<div class="admin-wrapper">
+
+  <!-- ══════════ SIDEBAR ══════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <img src="../images/logo.jpeg" alt="TLWC"/>
+      <div class="sidebar-logo-text">
+        <span class="sidebar-logo-name">TLWC Admin</span>
+        <span class="sidebar-logo-sub">Kyumbi</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <p class="sidebar-section-label">Main</p>
+      <a class="sidebar-link active" data-panel="dashboard"><span class="icon">🏠</span>Dashboard</a>
+      <a class="sidebar-link" data-panel="gallery"><span class="icon">🖼</span>Gallery</a>
+      <a class="sidebar-link" data-panel="events"><span class="icon">📅</span>Events</a>
+
+      <p class="sidebar-section-label">Church Info</p>
+      <a class="sidebar-link" data-panel="schedule"><span class="icon">🕐</span>Service Schedule</a>
+      <a class="sidebar-link" data-panel="giving"><span class="icon">💳</span>Giving Details</a>
+      <a class="sidebar-link" data-panel="settings" data-superonly><span class="icon">⚙</span>Settings</a>
+
+      <p class="sidebar-section-label" data-superonly>Admin Access</p>
+      <a class="sidebar-link" data-panel="users" data-superonly>
+        <span class="icon">👥</span>Admin Users
+        <span class="nav-pending-badge" id="pendingBadge">0</span>
+      </a>
+
+      <p class="sidebar-section-label">Website</p>
+      <a class="sidebar-link" href="../index.html" target="_blank"><span class="icon">🌐</span>View Website</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      TLWC v2.0 &middot; Max 3 Admins<br>
+      <span style="color:rgba(255,255,255,.2);">Kyumbi, Nairobi</span>
+    </div>
+  </aside>
+
+  <!-- ══════════ MAIN ══════════ -->
+  <main class="admin-main" id="adminContent">
+
+    <!-- Topbar -->
+    <div class="admin-topbar">
+      <div>
+        <div class="admin-topbar-title" id="pageTitle">Dashboard</div>
+        <div class="admin-topbar-sub"   id="pageSub">Loading…</div>
+      </div>
+      <div class="admin-topbar-right">
+        <div class="admin-user">
+          <div class="admin-avatar" id="adminAvatar">A</div>
+          <div style="line-height:1.3;">
+            <div style="font-size:.84rem;color:rgba(255,255,255,.8);" id="adminUserName">Admin</div>
+            <div style="display:flex;align-items:center;gap:.4rem;">
+              <span class="role-pill rp-superadmin" id="adminRolePill">superadmin</span>
+              <span style="font-size:.65rem;color:rgba(255,255,255,.25);" id="adminSlot"></span>
+            </div>
+          </div>
+        </div>
+        <button class="admin-logout" id="logoutBtn">Sign Out</button>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="admin-content">
+
+      <!-- ════ DASHBOARD ════ -->
+      <div class="panel active" id="panel-dashboard">
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-icon">🖼</div>
+            <div><div class="stat-label">Gallery Photos</div><div class="stat-value" id="stat-photos">0</div><div class="stat-sub">Uploaded images</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📅</div>
+            <div><div class="stat-label">Events</div><div class="stat-value" id="stat-events">0</div><div class="stat-sub">Upcoming events</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">👥</div>
+            <div><div class="stat-label">Admin Slots</div><div class="stat-value" id="stat-admins" style="font-size:1.4rem;">0/3</div><div class="stat-sub">Used / Max 3</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">🔓</div>
+            <div><div class="stat-label">Free Slots</div><div class="stat-value" id="stat-slots" style="color:var(--green);">3</div><div class="stat-sub">Available</div></div>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Quick Actions</span></div>
+            <div class="card-body" style="display:flex;flex-direction:column;gap:.75rem;">
+              <button class="btn btn-gold"  onclick="sp('gallery')">📸 Upload Gallery Photos</button>
+              <button class="btn btn-dark"  onclick="sp('events')">📅 Add New Event</button>
+              <button class="btn btn-dark"  onclick="sp('schedule')">🕐 Edit Service Schedule</button>
+              <button class="btn btn-dark"  onclick="sp('users')" data-superonly>👥 Manage Admin Users</button>
+              <a href="../index.html" target="_blank" class="btn btn-dark" style="justify-content:center;">🌐 View Live Website ↗</a>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Church Details</span></div>
+            <div class="card-body">
+              <div style="display:flex;flex-direction:column;gap:.8rem;font-size:.84rem;color:rgba(255,255,255,.55);">
+                <div><span style="color:var(--gold);font-weight:600;">Name:</span> The Living Word Church – Kyumbi</div>
+                <div><span style="color:var(--gold);font-weight:600;">Motto:</span> The Gathering of Kings &amp; Priests</div>
+                <div><span style="color:var(--gold);font-weight:600;">Ministry:</span> Faith Revival Fellowship</div>
+                <div><span style="color:var(--gold);font-weight:600;">Phone:</span> +254 (0) 720 221 125</div>
+                <div><span style="color:var(--gold);font-weight:600;">Email:</span> kyumbilivingword@gmail.com</div>
+                <div><span style="color:var(--gold);font-weight:600;">M-Pesa:</span> Paybill 222111 · Acc 201233</div>
+                <div><span style="color:var(--gold);font-weight:600;">Bank:</span> Family Bank</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ GALLERY ════ -->
+      <div class="panel" id="panel-gallery">
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div class="card-header">
+            <span class="card-title">Upload Photos</span>
+            <span style="font-size:.74rem;color:rgba(255,255,255,.3);">JPG · PNG · WEBP</span>
+          </div>
+          <div class="card-body">
+            <div class="upload-zone" id="uploadZone">
+              <input type="file" id="galleryFileInput" accept="image/*" multiple/>
+              <div class="upload-icon">📸</div>
+              <div class="upload-title">Click or drag &amp; drop photos here</div>
+              <div class="upload-sub">Services, events, fellowship moments</div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Gallery Photos</span>
+            <button class="btn btn-danger btn-sm" onclick="clearGallery()">🗑 Clear All</button>
+          </div>
+          <div class="card-body">
+            <div class="admin-gallery-grid" id="adminGalleryGrid">
+              <p style="color:rgba(255,255,255,.3);font-size:.85rem;">No photos yet.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ EVENTS ════ -->
+      <div class="panel" id="panel-events">
+        <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:1.5rem;align-items:start;">
+
+          <!-- LEFT: Add / Edit Form -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title" id="evFormTitle">Add New Event</span>
+            </div>
+            <div class="card-body">
+              <form id="eventForm">
+                <div class="form-group">
+                  <label class="form-label">Event Name</label>
+                  <input class="form-input" type="text" id="ev-name" placeholder="e.g. Friday Kesha" required/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Category</label>
+                  <select class="form-select" id="ev-cat">
+                    <option>Prayer Night</option>
+                    <option>Youth</option>
+                    <option>Men's Ministry</option>
+                    <option>Women's Ministry</option>
+                    <option>Conference</option>
+                    <option>Outreach</option>
+                    <option>Special Service</option>
+                    <option>Other</option>
+                  </select>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input class="form-input" type="date" id="ev-date" required/>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Time</label>
+                    <input class="form-input" type="text" id="ev-time" placeholder="e.g. 8:00 PM – 10:00 PM"/>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Description</label>
+                  <textarea class="form-textarea" id="ev-desc" placeholder="Brief description of the event…" style="min-height:80px;"></textarea>
+                </div>
+                <div style="display:flex;gap:.7rem;flex-direction:column;">
+                  <button type="submit" class="btn btn-gold" id="evSubmitBtn" style="width:100%;justify-content:center;">+ Save Event</button>
+                  <button type="button" id="evCancelEdit" style="display:none;width:100%;justify-content:center;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);padding:.7rem;border-radius:6px;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:.87rem;" onclick="document.getElementById('eventForm').reset();window._editingEventId=null;document.getElementById('evFormTitle').textContent='Add New Event';document.getElementById('evSubmitBtn').textContent='+ Save Event';this.style.display='none';">✕ Cancel Edit</button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- RIGHT: Events Table -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">All Events</span>
+              <span id="evCount" style="font-size:.74rem;color:rgba(255,255,255,.3);">0 events</span>
+            </div>
+            <div class="card-body" style="padding:0;overflow-x:auto;">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>Event</th>
+                    <th>Category</th>
+                    <th>Date</th>
+                    <th>Time</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="eventsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- ════ SCHEDULE ════ -->
+      <div class="panel" id="panel-schedule">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Edit Service Schedule</span></div>
+          <div class="card-body">
+            <form id="scheduleForm">
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Morning Devotion (Mon–Fri)</label><input class="form-input" id="sched-devotion"/></div>
+                <div class="form-group"><label class="form-label">Monday — Bible Study</label><input class="form-input" id="sched-monday"/></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Tuesday — Men's Service</label><input class="form-input" id="sched-tuesday"/></div>
+                <div class="form-group"><label class="form-label">Wednesday — Midweek</label><input class="form-input" id="sched-wednesday"/></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Thursday — Youth</label><input class="form-input" id="sched-thursday"/></div>
+                <div class="form-group"><label class="form-label">Friday — Kesha</label><input class="form-input" id="sched-friday"/></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Sunday — 1st Service</label><input class="form-input" id="sched-sunday1"/></div>
+                <div class="form-group"><label class="form-label">Sunday — 2nd Service</label><input class="form-input" id="sched-sunday2"/></div>
+              </div>
+              <button type="submit" class="btn btn-gold">Save Schedule</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ GIVING ════ -->
+      <div class="panel" id="panel-giving">
+        <div class="card" style="max-width:580px;">
+          <div class="card-header"><span class="card-title">Update Giving Details</span></div>
+          <div class="card-body">
+            <form id="givingForm">
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">M-Pesa Paybill</label><input class="form-input" id="giving-paybill"/></div>
+                <div class="form-group"><label class="form-label">Account Number</label><input class="form-input" id="giving-account"/></div>
+              </div>
+              <div class="form-row">
+                <div class="form-group"><label class="form-label">Bank Name</label><input class="form-input" id="giving-bank"/></div>
+                <div class="form-group"><label class="form-label">Branch</label><input class="form-input" id="giving-branch"/></div>
+              </div>
+              <button type="submit" class="btn btn-gold">Save Details</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ SETTINGS ════ -->
+      <div class="panel" id="panel-settings">
+        <div class="card" style="max-width:650px;">
+          <div class="card-header"><span class="card-title">Site Settings</span></div>
+          <div class="card-body">
+            <form id="settingsForm">
+              <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="set-phone"/></div>
+              <div class="form-group"><label class="form-label">Email</label><input class="form-input" type="email" id="set-email"/></div>
+              <div class="form-group"><label class="form-label">P.O. Box / Address</label><input class="form-input" id="set-pobox"/></div>
+              <div class="form-group"><label class="form-label">Facebook URL</label><input class="form-input" type="url" id="set-facebook"/></div>
+              <div class="form-group"><label class="form-label">YouTube URL</label><input class="form-input" type="url" id="set-youtube"/></div>
+              <div class="form-group"><label class="form-label">TikTok URL</label><input class="form-input" type="url" id="set-tiktok"/></div>
+              <button type="submit" class="btn btn-gold">Save Settings</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- ════ USERS ════ -->
+      <div class="panel" id="panel-users">
+
+        <!-- Slot visualizer -->
+        <div class="slots-visual" id="slotsVisual">
+          <!-- rendered by JS -->
+        </div>
+
+        <!-- Mini stats -->
+        <div class="users-stats">
+          <div class="us-stat"><div class="us-stat-num" id="us-total">0/3</div><div class="us-stat-label">Total Slots</div></div>
+          <div class="us-stat"><div class="us-stat-num" id="us-active" style="color:var(--green);">0</div><div class="us-stat-label">Active</div></div>
+          <div class="us-stat"><div class="us-stat-num" id="us-pending" style="color:var(--gold);">0</div><div class="us-stat-label">Pending</div></div>
+          <div class="us-stat"><div class="us-stat-num" id="us-free" style="color:rgba(255,255,255,.3);">3</div><div class="us-stat-label">Free Slots</div></div>
+        </div>
+
+        <!-- Users table -->
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div class="card-header">
+            <span class="card-title">Admin Accounts (Max 3)</span>
+            <span style="font-size:.74rem;color:rgba(255,255,255,.3);">Invite code: <strong style="color:var(--gold2);">TLWCKYUMBI2025</strong></span>
+          </div>
+          <div class="card-body" style="padding:0;overflow-x:auto;">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th style="text-align:center;">Slot</th>
+                  <th>Name / Email</th>
+                  <th>Role</th>
+                  <th>Status</th>
+                  <th>Joined</th>
+                  <th>Last Login</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Role permissions -->
+        <div class="card" style="margin-bottom:1.5rem;">
+          <div class="card-header"><span class="card-title">Role Permissions</span></div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;">
+              <div style="padding:1rem;background:rgba(201,151,58,.05);border:1px solid rgba(201,151,58,.15);border-radius:8px;">
+                <div style="color:var(--gold2);font-weight:700;margin-bottom:.6rem;font-size:.9rem;">👑 Super Admin</div>
+                <ul style="font-size:.78rem;color:rgba(255,255,255,.45);list-style:none;display:flex;flex-direction:column;gap:.3rem;">
+                  <li>✅ Full access</li><li>✅ Approve / suspend users</li>
+                  <li>✅ Change site settings</li><li>✅ Gallery &amp; events</li>
+                  <li>✅ Manage all 3 slots</li>
+                </ul>
+              </div>
+              <div style="padding:1rem;background:rgba(46,204,113,.04);border:1px solid rgba(46,204,113,.12);border-radius:8px;">
+                <div style="color:#2ECC71;font-weight:700;margin-bottom:.6rem;font-size:.9rem;">✏ Editor</div>
+                <ul style="font-size:.78rem;color:rgba(255,255,255,.45);list-style:none;display:flex;flex-direction:column;gap:.3rem;">
+                  <li>✅ Upload photos</li><li>✅ Add &amp; delete events</li>
+                  <li>✅ Edit schedule &amp; giving</li><li>🚫 No user management</li>
+                  <li>🚫 No site settings</li>
+                </ul>
+              </div>
+              <div style="padding:1rem;background:rgba(59,139,212,.04);border:1px solid rgba(59,139,212,.12);border-radius:8px;">
+                <div style="color:#5BAEF0;font-weight:700;margin-bottom:.6rem;font-size:.9rem;">👁 Viewer</div>
+                <ul style="font-size:.78rem;color:rgba(255,255,255,.45);list-style:none;display:flex;flex-direction:column;gap:.3rem;">
+                  <li>✅ View dashboard</li><li>✅ View gallery &amp; events</li>
+                  <li>🚫 No editing</li><li>🚫 No user management</li>
+                  <li>🚫 No settings</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Change own password -->
+        <div class="card" style="max-width:500px;">
+          <div class="card-header"><span class="card-title">🔑 Change My Password</span></div>
+          <div class="card-body">
+            <form id="changePassForm">
+              <div class="form-group">
+                <label class="form-label">Current Password</label>
+                <div class="cp-wrap">
+                  <input class="form-input" type="password" id="cp-current" placeholder="Your current password" required/>
+                  <button type="button" class="cp-eye" onclick="cpEye('cp-current',this)" tabindex="-1">👁</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">New Password</label>
+                <div class="cp-wrap">
+                  <input class="form-input" type="password" id="cp-new" placeholder="At least 8 characters" required/>
+                  <button type="button" class="cp-eye" onclick="cpEye('cp-new',this)" tabindex="-1">👁</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <div class="cp-wrap">
+                  <input class="form-input" type="password" id="cp-conf" placeholder="Repeat new password" required/>
+                  <button type="button" class="cp-eye" onclick="cpEye('cp-conf',this)" tabindex="-1">👁</button>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-gold">Update Password</button>
+            </form>
+          </div>
+        </div>
+
+      </div><!-- /panel-users -->
+
+    </div><!-- /admin-content -->
+  </main>
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="adminLightbox">
+  <button class="lightbox-close" id="adminLightboxClose">✕</button>
+  <img id="adminLightboxImg" src="" alt="Preview"/>
+</div>
+
+<div class="toast-container"></div>
+<script src="../js/admin.js"></script>
+<script>
+/* ── Quick panel switch ── */
+function sp(id) {
+  const link = document.querySelector(`.sidebar-link[data-panel="${id}"]`);
+  if (link) link.click();
+}
+
+/* ── Clear gallery ── */
+function clearGallery() {
+  if (!confirm('Delete ALL gallery photos? This cannot be undone.')) return;
+  localStorage.removeItem('tlwc_gallery');
+  renderAdminGallery();
+  updateStats();
+  showAdminToast('Gallery cleared.', 'info');
+}
+
+/* ── Change-pass eye toggle ── */
+function cpEye(id, btn) {
+  const inp = document.getElementById(id);
+  if (!inp) return;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+/* ── Slot visualizer ── */
+function renderSlotVisual() {
+  const wrap  = document.getElementById('slotsVisual');
+  if (!wrap) return;
+  const users = JSON.parse(localStorage.getItem('tlwc_admin_users') || '[]')
+    .filter(u => u.status !== 'deleted');
+  const slots = {};
+  users.forEach(u => { if (u.slot) slots[u.slot] = u; });
+  wrap.innerHTML = '';
+  for (let i = 1; i <= 3; i++) {
+    const u   = slots[i];
+    const div = document.createElement('div');
+    div.className = u ? 'slot-block occupied' : 'slot-block free';
+    div.innerHTML = u
+      ? `<div class="slot-num">${i}</div><div class="slot-name">${u.firstName} ${u.lastName}</div><div class="slot-role">${u.role}</div>`
+      : `<div class="slot-num" style="opacity:.25">${i}</div><div class="slot-name" style="color:rgba(255,255,255,.2);">Open slot</div><div class="slot-role">—</div>`;
+    wrap.appendChild(div);
+  }
+}
+
+/* ── Patch renderUsersPanel to also render slot visual ── */
+const _origRender = window.renderUsersPanel;
+window.renderUsersPanel = function() {
+  if (_origRender) _origRender();
+  renderSlotVisual();
+};
+</script>
+
+<!-- ROTATING BACKGROUND -->
+<div id="siteBg"></div>
+<script>
+(function () {
+  var bg = document.getElementById('siteBg');
+  var gallery = JSON.parse(localStorage.getItem('tlwc_gallery') || '[]');
+  if (!gallery.length) return;
+  gallery.forEach(function (item, i) {
+    var div = document.createElement('div');
+    div.className = 'bg-slide' + (i === 0 ? ' active' : '');
+    div.style.backgroundImage = "url('" + item.src + "')";
+    bg.appendChild(div);
+  });
+  var current = 0;
+  setInterval(function () {
+    var slides = bg.querySelectorAll('.bg-slide');
+    slides[current].classList.remove('active');
+    current = (current + 1) % slides.length;
+    slides[current].classList.add('active');
+  }, 5000);
+})();
+</script>
+</body>
+</html>

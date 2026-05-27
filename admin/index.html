@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Access – TLWC Kyumbi</title>
+  <link rel="icon" href="../images/logo.jpeg" type="image/jpeg"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/admin.css"/>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <style>
+
+    /* ── Page wrapper ── */
+    .auth-page {
+      min-height: 100vh;
+      background: var(--black);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    /* ── Left branding panel ── */
+    .auth-brand {
+      background: linear-gradient(160deg, #0d0d0d 0%, #1a1208 100%);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 3rem; text-align: center;
+      position: relative; overflow: hidden;
+      border-right: 1px solid rgba(255,255,255,.06);
+    }
+    .auth-brand::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: radial-gradient(circle, rgba(201,151,58,.09) 1px, transparent 1px);
+      background-size: 32px 32px; opacity: .5;
+    }
+    .auth-brand::after {
+      content: '';
+      position: absolute; bottom: -100px; right: -100px;
+      width: 350px; height: 350px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(201,151,58,.08) 0%, transparent 70%);
+    }
+    .brand-logo {
+      width: 100px; height: 100px; object-fit: contain;
+      border-radius: 16px; margin-bottom: 1.6rem;
+      position: relative; z-index: 1;
+      box-shadow: 0 8px 32px rgba(0,0,0,.4);
+    }
+    .brand-name {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.8rem; color: #fff; line-height: 1.15;
+      position: relative; z-index: 1;
+    }
+    .brand-name em { font-style: italic; color: var(--gold2); }
+    .brand-tagline {
+      font-size: .8rem; color: rgba(255,255,255,.4);
+      margin-top: .6rem; position: relative; z-index: 1;
+      letter-spacing: .08em;
+    }
+    .brand-divider {
+      width: 50px; height: 2px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      margin: 1.6rem auto; position: relative; z-index: 1;
+    }
+    .brand-motto {
+      font-family: 'DM Serif Display', serif;
+      font-style: italic; font-size: 1rem;
+      color: var(--gold2); line-height: 1.6;
+      position: relative; z-index: 1; max-width: 280px;
+    }
+    .brand-slots {
+      margin-top: 2rem; position: relative; z-index: 1;
+      display: flex; gap: .5rem; align-items: center;
+    }
+    .slot-dot {
+      width: 12px; height: 12px; border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,.2);
+      transition: all .3s;
+    }
+    .slot-dot.filled { background: var(--gold); border-color: var(--gold); }
+    .brand-slots-label {
+      font-size: .7rem; color: rgba(255,255,255,.3);
+      letter-spacing: .1em; text-transform: uppercase; margin-left: .4rem;
+    }
+    .brand-back {
+      position: absolute; bottom: 1.5rem; left: 0; right: 0;
+      text-align: center; z-index: 1;
+    }
+    .brand-back a {
+      font-size: .74rem; color: rgba(255,255,255,.25);
+      transition: color .2s;
+    }
+    .brand-back a:hover { color: var(--gold); }
+
+    /* ── Right form panel ── */
+    .auth-form-panel {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 3rem 2rem; overflow-y: auto;
+    }
+    .auth-card {
+      width: 100%; max-width: 420px;
+    }
+
+    /* ── Tab buttons ── */
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 3px; background: var(--dark3);
+      border-radius: 10px; padding: 4px;
+      margin-bottom: 2rem;
+    }
+    .auth-tab {
+      padding: .65rem 1rem; text-align: center;
+      font-size: .85rem; font-weight: 600;
+      color: rgba(255,255,255,.38); border-radius: 7px;
+      cursor: pointer; transition: all .2s;
+      background: transparent; border: none;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .auth-tab.active {
+      background: var(--gold); color: #fff;
+      box-shadow: 0 2px 12px rgba(201,151,58,.35);
+    }
+    .auth-tab:not(.active):hover { color: rgba(255,255,255,.7); background: rgba(255,255,255,.04); }
+
+    /* ── Forms ── */
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+
+    /* ── Form heading ── */
+    .form-heading {
+      font-family: 'DM Serif Display', serif;
+      font-size: 1.55rem; color: #fff; margin-bottom: .3rem;
+    }
+    .form-sub {
+      font-size: .8rem; color: rgba(255,255,255,.38);
+      margin-bottom: 1.6rem; line-height: 1.5;
+    }
+
+    /* ── Messages ── */
+    .auth-msg {
+      padding: .7rem 1rem; border-radius: 8px;
+      font-size: .81rem; line-height: 1.5;
+      display: none; margin-bottom: 1rem;
+    }
+    .auth-msg.show   { display: block; }
+    .auth-msg.error  { background:rgba(231,76,60,.12); border:1px solid rgba(231,76,60,.3);  color:#E74C3C; }
+    .auth-msg.success{ background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.3); color:#2ECC71; }
+    .auth-msg.info   { background:rgba(201,151,58,.12);border:1px solid rgba(201,151,58,.3); color:var(--gold2); }
+
+    /* ── Input rows ── */
+    .field-row { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
+
+    /* ── Password wrapper ── */
+    .pass-wrap { position: relative; }
+    .pass-wrap .form-input { padding-right: 2.6rem; }
+    .pass-eye {
+      position: absolute; right: .8rem; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer;
+      font-size: .9rem; color: rgba(255,255,255,.3);
+      padding: 0; transition: color .2s;
+    }
+    .pass-eye:hover { color: rgba(255,255,255,.65); }
+
+    /* ── Strength bar ── */
+    .str-bar { height: 3px; border-radius: 3px; background:var(--dark3); margin-top:.35rem; overflow:hidden; }
+    .str-fill { height:100%; border-radius:3px; width:0%; transition:width .3s, background .3s; }
+    .str-label { font-size:.67rem; margin-top:.25rem; color:rgba(255,255,255,.3); }
+
+    /* ── Role select with inline badge ── */
+    .role-wrap { position: relative; }
+    .role-wrap .form-select { padding-right: 6.5rem; }
+    .role-tag {
+      position: absolute; right: 2.4rem; top: 50%; transform: translateY(-50%);
+      font-size: .61rem; font-weight: 700; letter-spacing: .1em;
+      text-transform: uppercase; padding: .15rem .55rem; border-radius: 20px;
+      pointer-events: none;
+    }
+    .rt-superadmin { background:rgba(201,151,58,.2); color:var(--gold2); }
+    .rt-editor     { background:rgba(46,204,113,.15); color:#2ECC71; }
+    .rt-viewer     { background:rgba(59,139,212,.15); color:#5BAEF0; }
+
+    /* ── Invite code box ── */
+    .invite-box {
+      padding: .75rem .9rem; border-radius: 7px;
+      background: rgba(201,151,58,.06);
+      border: 1px solid rgba(201,151,58,.18);
+      font-size: .76rem; color: rgba(255,255,255,.45);
+      line-height: 1.65; margin-top: .4rem;
+    }
+    .invite-box strong { color: var(--gold2); }
+
+    /* ── Remember row ── */
+    .remember-row {
+      display: flex; align-items: center;
+      justify-content: space-between;
+      font-size: .78rem; margin-bottom: .2rem;
+    }
+    .remember-row label {
+      display: flex; align-items: center; gap: .4rem;
+      color: rgba(255,255,255,.38); cursor: pointer;
+    }
+    .remember-row a { color: var(--gold); }
+
+    /* ── Success card ── */
+    .success-card {
+      display: none; text-align: center;
+      background: rgba(46,204,113,.06);
+      border: 1px solid rgba(46,204,113,.2);
+      border-radius: 12px; padding: 2rem 1.5rem;
+    }
+    .success-card.show { display: block; }
+    .success-icon  { font-size: 2.4rem; margin-bottom: .7rem; }
+    .success-title { font-family:'DM Serif Display',serif; font-size:1.2rem; color:#fff; margin-bottom:.5rem; }
+    .success-text  { font-size:.82rem; color:rgba(255,255,255,.45); line-height:1.7; }
+
+    /* ── Divider ── */
+    .form-divider {
+      display: flex; align-items: center; gap: .8rem;
+      font-size: .7rem; color: rgba(255,255,255,.18);
+      margin: .8rem 0;
+    }
+    .form-divider::before, .form-divider::after {
+      content:''; flex:1; height:1px; background:rgba(255,255,255,.07);
+    }
+
+    /* ── Mobile ── */
+    @media (max-width:768px) {
+      .auth-page     { grid-template-columns: 1fr; }
+      .auth-brand    { display: none; }
+      .auth-form-panel { padding: 2rem 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-page">
+
+  <!-- ══════════════════════════════
+       LEFT — BRANDING
+  ══════════════════════════════ -->
+  <div class="auth-brand">
+    <img src="../images/logo.jpeg" alt="TLWC Logo" class="brand-logo"/>
+    <h1 class="brand-name">The Living<br><em>Word</em> Church</h1>
+    <p class="brand-tagline">Kyumbi, Nairobi — Admin Portal</p>
+    <div class="brand-divider"></div>
+    <p class="brand-motto">"The Gathering of Kings and Priests"</p>
+
+    <!-- Slot indicator -->
+    <div class="brand-slots" id="brandSlots">
+      <div class="slot-dot" id="slot1"></div>
+      <div class="slot-dot" id="slot2"></div>
+      <div class="slot-dot" id="slot3"></div>
+      <span class="brand-slots-label">Admin Slots</span>
+    </div>
+
+    <div class="brand-back">
+      <a href="../index.html">← Back to church website</a>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════
+       RIGHT — FORMS
+  ══════════════════════════════ -->
+  <div class="auth-form-panel">
+    <div class="auth-card">
+
+      <!-- Tabs -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tabLogin"
+          onclick="switchAuthTab('login')">
+          🔑 Sign In
+        </button>
+        <button class="auth-tab" id="tabRegister"
+          onclick="switchAuthTab('register')">
+          ✍ Register
+        </button>
+      </div>
+
+      <!-- ════════════
+           LOGIN FORM
+      ════════════ -->
+      <div class="auth-form active" id="loginForm">
+        <h2 class="form-heading">Welcome back</h2>
+        <p class="form-sub">Sign in to manage The Living Word Church website.</p>
+
+        <div class="auth-msg" id="loginMsg"></div>
+
+        <div class="form-group" style="margin-bottom:.9rem;">
+          <label class="form-label">Email Address</label>
+          <input class="form-input" type="email" id="loginEmail"
+            placeholder="your@email.com" autocomplete="email" required/>
+        </div>
+
+        <div class="form-group" style="margin-bottom:.75rem;">
+          <label class="form-label">Password</label>
+          <div class="pass-wrap">
+            <input class="form-input" type="password" id="loginPass"
+              placeholder="Enter your password" autocomplete="current-password" required/>
+            <button type="button" class="pass-eye"
+              onclick="togglePW('loginPass',this)" tabindex="-1">👁</button>
+          </div>
+        </div>
+
+        <div class="remember-row" style="margin-bottom:1.2rem;">
+          <label>
+            <input type="checkbox" id="rememberMe" style="accent-color:var(--gold);"/>
+            Remember me
+          </label>
+          <a href="#" onclick="forgotPass(); return false;">Forgot password?</a>
+        </div>
+
+        <button class="btn btn-gold" style="width:100%;justify-content:center;padding:.8rem;"
+          onclick="handleLogin()">
+          Sign In →
+        </button>
+
+        <div class="form-divider">or</div>
+        <p style="font-size:.77rem;color:rgba(255,255,255,.3);text-align:center;">
+          Need access?
+          <a href="#" onclick="switchAuthTab('register');return false;"
+            style="color:var(--gold);font-weight:600;">Register here</a>
+        </p>
+
+        <!-- Default credentials hint -->
+        <div style="margin-top:1.4rem;padding:.8rem 1rem;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:8px;font-size:.74rem;color:rgba(255,255,255,.25);line-height:1.7;">
+          <strong style="color:rgba(255,255,255,.4);">Default Super Admin:</strong><br>
+          📧 admin@tlwckyumbi.co.ke<br>
+          🔑 LivingWord@2025
+        </div>
+      </div>
+
+      <!-- ════════════════
+           REGISTER FORM
+      ════════════════ -->
+      <div class="auth-form" id="registerForm">
+        <h2 class="form-heading">Request Access</h2>
+        <p class="form-sub">Only <strong style="color:var(--gold);">3 admin accounts</strong> are allowed. You need a valid invite code to register.</p>
+
+        <div class="auth-msg" id="registerMsg"></div>
+
+        <!-- Success card -->
+        <div class="success-card" id="regSuccess">
+          <div class="success-icon">✅</div>
+          <div class="success-title">Account Created!</div>
+          <div class="success-text">
+            Your admin account is now active.<br>
+            You can sign in immediately.
+          </div>
+          <button class="btn btn-gold"
+            style="margin-top:1.2rem;width:100%;justify-content:center;"
+            onclick="switchAuthTab('login')">
+            Go to Sign In →
+          </button>
+        </div>
+
+        <!-- Fields -->
+        <div id="regFields">
+          <div class="field-row" style="margin-bottom:.85rem;">
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">First Name</label>
+              <input class="form-input" type="text" id="regFirst" placeholder="John"/>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label class="form-label">Last Name</label>
+              <input class="form-input" type="text" id="regLast" placeholder="Kamau"/>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:.85rem;">
+            <label class="form-label">Email Address</label>
+            <input class="form-input" type="email" id="regEmail" placeholder="you@email.com"/>
+          </div>
+
+          <div class="form-group" style="margin-bottom:.85rem;">
+            <label class="form-label">Phone Number</label>
+            <input class="form-input" type="tel" id="regPhone" placeholder="+254 700 000 000"/>
+          </div>
+
+          <div class="form-group" style="margin-bottom:.85rem;">
+            <label class="form-label">Role</label>
+            <div class="role-wrap">
+              <select class="form-select" id="regRole" onchange="updateRoleTag(this.value)">
+                <option value="editor">Editor — manage gallery &amp; events</option>
+                <option value="viewer">Viewer — read-only access</option>
+                <option value="superadmin">Super Admin — full access</option>
+              </select>
+              <span class="role-tag rt-editor" id="roleTag">Editor</span>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:.85rem;">
+            <label class="form-label">Password</label>
+            <div class="pass-wrap">
+              <input class="form-input" type="password" id="regPass"
+                placeholder="Min. 8 characters"
+                oninput="updateStrength(this.value)"/>
+              <button type="button" class="pass-eye"
+                onclick="togglePW('regPass',this)" tabindex="-1">👁</button>
+            </div>
+            <div class="str-bar"><div class="str-fill" id="strFill"></div></div>
+            <div class="str-label" id="strLabel">Enter a password</div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:.85rem;">
+            <label class="form-label">Confirm Password</label>
+            <div class="pass-wrap">
+              <input class="form-input" type="password" id="regConf" placeholder="Repeat password"/>
+              <button type="button" class="pass-eye"
+                onclick="togglePW('regConf',this)" tabindex="-1">👁</button>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:1.2rem;">
+            <label class="form-label">
+              Invite Code
+              <span style="font-weight:400;color:rgba(255,255,255,.3);">— required</span>
+            </label>
+            <input class="form-input" type="text" id="regInvite"
+              placeholder="Enter the 12-character code"
+              style="letter-spacing:.08em; text-transform:uppercase;"/>
+            <div class="invite-box">
+              🔒 Only people with the <strong>Invite Code</strong> can register.
+              The invite code is given by the <strong>Super Admin</strong>.
+              Once all <strong>3 slots</strong> are filled, registration closes automatically.
+            </div>
+          </div>
+
+          <button class="btn btn-gold"
+            style="width:100%;justify-content:center;padding:.8rem;"
+            onclick="handleRegister()">
+            Create Account →
+          </button>
+
+          <div class="form-divider">or</div>
+          <p style="font-size:.77rem;color:rgba(255,255,255,.3);text-align:center;">
+            Already have an account?
+            <a href="#" onclick="switchAuthTab('login');return false;"
+              style="color:var(--gold);font-weight:600;">Sign in</a>
+          </p>
+        </div>
+      </div>
+      <!-- /registerForm -->
+
+    </div>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+<script src="../js/admin.js"></script>
+<script>
+
+/* ── Tab switch ── */
+function switchAuthTab(tab) {
+  ['login','register'].forEach(t => {
+    const form = document.getElementById(t + 'Form');
+    const btn  = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
+    if (form) form.classList.toggle('active', t === tab);
+    if (btn)  btn.classList.toggle('active',  t === tab);
+  });
+  clearAuthMsg('loginMsg');
+  clearAuthMsg('registerMsg');
+}
+
+function clearAuthMsg(id) {
+  const el = document.getElementById(id);
+  if (el) { el.className = 'auth-msg'; el.innerHTML = ''; }
+}
+
+/* ── Password toggle ── */
+function togglePW(id, btn) {
+  const inp = document.getElementById(id);
+  if (!inp) return;
+  inp.type    = inp.type === 'password' ? 'text' : 'password';
+  btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+}
+
+/* ── Strength meter ── */
+function updateStrength(val) {
+  let s = 0;
+  if (val.length >= 8)           s++;
+  if (val.length >= 12)          s++;
+  if (/[A-Z]/.test(val))         s++;
+  if (/[0-9]/.test(val))         s++;
+  if (/[^A-Za-z0-9]/.test(val))  s++;
+  const pct   = (s / 5) * 100;
+  const clrs  = ['#E74C3C','#E74C3C','#E5B668','#E5B668','#2ECC71','#2ECC71'];
+  const labels= ['Too short','Weak','Fair','Good','Strong','Very strong'];
+  const fill  = document.getElementById('strFill');
+  const label = document.getElementById('strLabel');
+  if (fill)  { fill.style.width = pct + '%'; fill.style.background = clrs[s]; }
+  if (label) { label.textContent = labels[s]; label.style.color = clrs[s]; }
+}
+
+/* ── Role tag ── */
+function updateRoleTag(val) {
+  const tag  = document.getElementById('roleTag');
+  if (!tag) return;
+  const map  = {
+    superadmin: ['Super Admin','rt-superadmin'],
+    editor:     ['Editor',     'rt-editor'],
+    viewer:     ['Viewer',     'rt-viewer'],
+  };
+  const [text, cls] = map[val] || map.editor;
+  tag.textContent = text;
+  tag.className   = `role-tag ${cls}`;
+}
+
+/* ── Forgot password ── */
+function forgotPass() {
+  const email = (document.getElementById('loginEmail')?.value || '').trim();
+  if (!email) {
+    showAuthMsg('loginMsg', '⚠ Enter your email address first, then click Forgot password.', 'info');
+    return;
+  }
+  showAuthMsg('loginMsg',
+    `📧 Password reset request noted for <strong>${email}</strong>.<br>Contact the Super Admin at <strong>kyumbilivingword@gmail.com</strong>.`,
+    'info');
+}
+
+/* ── Login handler ── */
+function handleLogin() {
+  /* Delegate to admin.js initLogin which listens on the form,
+     so we just trigger form submit programmatically */
+  const form = document.getElementById('loginForm');
+  if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+}
+
+/* ── Register handler ── */
+function handleRegister() {
+  const form = document.getElementById('registerForm');
+  if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+}
+
+/* ── Slot dots on branding panel ── */
+function renderSlotDots() {
+  const users = JSON.parse(localStorage.getItem('tlwc_admin_users') || '[]')
+    .filter(u => u.status !== 'deleted');
+  for (let i = 1; i <= 3; i++) {
+    const dot = document.getElementById('slot' + i);
+    if (dot) dot.classList.toggle('filled', users.some(u => u.slot === i));
+  }
+}
+
+document.addEventListener('DOMContentLoaded', renderSlotDots);
+</script>
+
+<!-- ROTATING BACKGROUND -->
+<div id="siteBg"></div>
+<script>
+(function () {
+  var bg = document.getElementById('siteBg');
+  var gallery = JSON.parse(localStorage.getItem('tlwc_gallery') || '[]');
+  if (!gallery.length) return;
+  gallery.forEach(function (item, i) {
+    var div = document.createElement('div');
+    div.className = 'bg-slide' + (i === 0 ? ' active' : '');
+    div.style.backgroundImage = "url('" + item.src + "')";
+    bg.appendChild(div);
+  });
+  var current = 0;
+  setInterval(function () {
+    var slides = bg.querySelectorAll('.bg-slide');
+    slides[current].classList.remove('active');
+    current = (current + 1) % slides.length;
+    slides[current].classList.add('active');
+  }, 5000);
+})();
+</script>
+</body>
+</html>
